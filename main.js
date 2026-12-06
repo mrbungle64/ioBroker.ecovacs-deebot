@@ -89,6 +89,8 @@ class EcovacsDeebot extends utils.Adapter {
         this.pollingInterval = 120000;
 
         this.password = '';
+        this.secret = '';
+        this.verificationCodeResolver = null;
     }
 
     async onReady() {
@@ -99,6 +101,7 @@ class EcovacsDeebot extends utils.Adapter {
 
         this.getForeignObject('system.config', (err, obj) => {
             if (obj && obj.native && obj.native.secret) {
+                this.secret = obj.native.secret;
                 this.password = helper.decrypt(obj.native.secret, this.config.password);
                 this.connect();
             } else {
@@ -127,6 +130,10 @@ class EcovacsDeebot extends utils.Adapter {
 
     onStateChange(id, state) {
         if (!state) return;
+        if ((id === `${this.namespace}.info.auth.verificationCode`) && !state.ack) {
+            this.handleVerificationCodeInput(id, state);
+            return;
+        }
         (async () => {
             try {
                 await adapterCommands.handleStateChange(this, id, state);
@@ -162,7 +169,6 @@ class EcovacsDeebot extends utils.Adapter {
             this.pollingInterval = Number(this.config.pollingInterval);
         }
 
-        const password_hash = EcoVacsAPI.md5(this.password);
         const deviceId = EcoVacsAPI.getDeviceId(nodeMachineId.machineIdSync(), this.config.deviceNumber);
         const continent = (ecovacsDeebot.countries)[this.config.countrycode.toUpperCase()].continent.toLowerCase();
 
@@ -173,7 +179,7 @@ class EcovacsDeebot extends utils.Adapter {
         }
 
         const api = new EcoVacsAPI(deviceId, this.config.countrycode, continent, authDomain);
-        api.connect(this.config.email, password_hash).then(() => {
+        this.loginToEcovacs(api).then(() => {
             api.devices().then((devices) => {
 
                 const numberOfDevices = Object.keys(devices).length;
@@ -1323,6 +1329,113 @@ class EcovacsDeebot extends utils.Adapter {
             this.connectionFailed = true;
             this.error(e.message, true);
         });
+    }
+
+    /**
+     * Log in to the Ecovacs account. Uses the stored account session if
+     * available; otherwise the password login (user/login2), which may
+     * require an e-mail verification of this client device
+     * @param {Object} api - the EcoVacsAPI instance
+     * @returns {Promise<void>}
+     */
+    async loginToEcovacs(api) {
+        const session = await this.readAccountSession();
+        if (session) {
+            try {
+                await api.restoreAccountSession(session);
+                this.log.info('Logged in with the stored account session');
+                await this.setStateAsync('info.auth.status', 'ok', true);
+                return;
+            } catch (e) {
+                if (!(e instanceof EcoVacsAPI.AccountSessionRejected)) {
+                    throw e;
+                }
+                this.log.info(`Stored account session not accepted (${e.message}). Logging in with password ...`);
+                await this.setStateAsync('info.auth.session', '', true);
+            }
+        }
+        try {
+            await api.connect(this.config.email, this.password);
+        } catch (e) {
+            if (!(e instanceof EcoVacsAPI.DeviceVerificationRequired)) {
+                throw e;
+            }
+            await this.verifyEcovacsDevice(api);
+        }
+        await this.saveAccountSession(api);
+        await this.setStateAsync('info.auth.status', 'ok', true);
+    }
+
+    /**
+     * Device verification: Ecovacs sends a code by e-mail,
+     * which has to be entered into the state info.auth.verificationCode
+     * @param {Object} api - the EcoVacsAPI instance
+     * @returns {Promise<void>}
+     */
+    async verifyEcovacsDevice(api) {
+        await api.requestDeviceVerificationCode();
+        const stateId = `${this.namespace}.info.auth.verificationCode`;
+        this.log.warn(`Ecovacs requires a verification of this device. A code has been sent to the e-mail address of your Ecovacs account. Please enter it into the state '${stateId}'.`);
+        await this.setStateAsync('info.auth.status', 'verificationCodeRequired', true);
+        for (;;) {
+            const code = await new Promise((resolve) => {
+                this.verificationCodeResolver = resolve;
+            });
+            try {
+                await api.verifyDevice(code);
+                this.log.info('Device verification successful');
+                return;
+            } catch (e) {
+                if (!(e instanceof EcoVacsAPI.InvalidVerificationCode)) {
+                    throw e;
+                }
+                this.log.warn(`Invalid or expired verification code. Please enter the code again into '${stateId}' or restart the instance to request a new code.`);
+                await this.setStateAsync('info.auth.status', 'invalidVerificationCode', true);
+            }
+        }
+    }
+
+    handleVerificationCodeInput(id, state) {
+        const code = String(state.val || '').trim();
+        this.setStateAsync(id, '', true);
+        if (!code) {
+            return;
+        }
+        if (this.verificationCodeResolver) {
+            const resolve = this.verificationCodeResolver;
+            this.verificationCodeResolver = null;
+            resolve(code);
+        } else {
+            this.log.info('Verification code ignored: no device verification pending');
+        }
+    }
+
+    /**
+     * The account session (account uid + access token) is as sensitive as the
+     * password, so it is stored encrypted with the system secret
+     * @returns {Promise<Object|null>}
+     */
+    async readAccountSession() {
+        const state = await this.getStateAsync('info.auth.session');
+        if (!state || !state.val || !this.secret) {
+            return null;
+        }
+        try {
+            const json = helper.decrypt(this.secret, Buffer.from(String(state.val), 'base64').toString('utf8'));
+            return JSON.parse(json);
+        } catch (e) {
+            this.log.warn('Stored account session could not be read');
+            return null;
+        }
+    }
+
+    async saveAccountSession(api) {
+        const session = api.getAccountSession();
+        if (!session || !this.secret) {
+            return;
+        }
+        const encrypted = helper.decrypt(this.secret, JSON.stringify(session)); // XOR is symmetric
+        await this.setStateAsync('info.auth.session', Buffer.from(encrypted, 'utf8').toString('base64'), true);
     }
 
     setConnection(value) {

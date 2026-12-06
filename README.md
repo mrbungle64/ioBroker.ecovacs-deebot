@@ -52,6 +52,7 @@ If you own a modern (MQTT/JSON) model that is currently not supported:
 - Add more states for air drying timer
 - Use adapter-dev module
 - Some further improvements and optimizations
+- Fix login ("Failure code 1013"): new Ecovacs login with e-mail device verification. If Ecovacs asks for a verification, enter the code from the e-mail into `info.auth.verificationCode`. The account session is stored encrypted, so restarts need neither the password login nor another verification (#846)
 - Bumped ecovacs-deebot.js to 0.9.6 (latest beta)
 - Bumped several other dependencies
  
