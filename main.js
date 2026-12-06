@@ -1493,6 +1493,18 @@ class EcovacsDeebot extends utils.Adapter {
     setStateConditional(stateId, value, ack = true, native) {
         if (helper.isIdValid(stateId)) {
             this.getState(stateId, (err, state) => {
+                if (!err && !state && (value !== undefined)) {
+                    // State has no value yet (e.g. after a states DB reset): set it if the object exists
+                    this.getObject(stateId, (objErr, obj) => {
+                        if (!objErr && obj) {
+                            this.setState(stateId, value, ack);
+                            if (native) {
+                                this.extendObject(stateId, { native: native });
+                            }
+                        }
+                    });
+                    return;
+                }
                 if (!err && state) {
                     if (value !== undefined) {
                         if ((ack && !state.ack) || (state.val !== value) || native) {
@@ -1519,6 +1531,17 @@ class EcovacsDeebot extends utils.Adapter {
     async setStateConditionalAsync(stateId, value, ack = true, native) {
         if (helper.isIdValid(stateId)) {
             const state = await this.getStateAsync(stateId);
+            if (!state && (value !== undefined)) {
+                // State has no value yet (e.g. after a states DB reset): set it if the object exists
+                const obj = await this.getObjectAsync(stateId);
+                if (obj) {
+                    await this.setStateAsync(stateId, value, ack);
+                    if (native) {
+                        await this.extendObjectAsync(stateId, { native: native });
+                    }
+                }
+                return;
+            }
             if (state) {
                 if ((ack && !state.ack) || (state.val !== value) || native) {
                     this.setState(stateId, value, ack);
