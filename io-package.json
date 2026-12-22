@@ -137,7 +137,6 @@
       "config": "json"
     }
   },
-  "license": "MIT",
   "native": {
     "email": "",
     "password": "",
