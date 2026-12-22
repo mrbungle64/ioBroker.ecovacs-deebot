@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - master
+      - v2-multi-device
     tags:
       # normal versions
       - "v[0-9]+.[0-9]+.[0-9]+"

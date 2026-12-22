@@ -15,10 +15,12 @@ on:
   push:
     branches:
       - master
+      - v2-multi-device
   pull_request:
     # The branches below must be a subset of the branches above
     branches:
       - master
+      - v2-multi-device
   schedule:
     - cron: "20 10 * * 0"
 
