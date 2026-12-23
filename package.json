@@ -27,7 +27,7 @@
   "dependencies": {
     "@iobroker/adapter-core": "^3.5.0",
     "axios": "1.23.0",
-    "ecovacs-deebot": "1.0.0-alpha.23",
+    "ecovacs-deebot": "1.0.0-alpha.25",
     "node-machine-id": "1.1.12"
   },
   "engines": {
