@@ -45,7 +45,7 @@ function copyFileSync(source, target) {
 }
 
 function copyFolderRecursiveSync(source, target, ignore) {
-    let files = [];
+    let files;
 
     let base = path.basename(source);
     if (base === adapterName) {

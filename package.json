@@ -34,7 +34,7 @@
     "node": ">=22.15"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.4",
+    "@eslint/js": "^10.0.1",
     "@iobroker/adapter-dev": "^2.0.0",
     "@iobroker/testing": "^6.3.6",
     "@types/chai": "^5.2.3",

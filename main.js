@@ -390,7 +390,7 @@ class EcovacsDeebot extends utils.Adapter {
             };
         } catch (error) {
             this.log.error('Device discovery failed: ' + error.message);
-            throw new Error('Login failed: ' + (error.message || 'Unknown error'));
+            throw new Error('Login failed: ' + (error.message || 'Unknown error'), { cause: error });
         }
     }
 
@@ -1728,7 +1728,7 @@ class EcovacsDeebot extends utils.Adapter {
             }
             const _dotIdx = stateId.indexOf('.');
             if (_dotIdx > 0) {
-                let _cacheCtx = null;
+                let _cacheCtx;
                 if (this.config.singleDeviceMode) {
                     // In single device mode, use the single context for cache lookup
                     _cacheCtx = this.deviceContexts.values().next().value;
@@ -1756,7 +1756,7 @@ class EcovacsDeebot extends utils.Adapter {
                         if (!state || (ack && !state.ack) || (state.val !== value) || native) {
                             this.setState(stateId, value, ack);
                             if (_dotIdx > 0) {
-                                let _cacheCtx2 = null;
+                                let _cacheCtx2;
                                 if (this.config.singleDeviceMode) {
                                     _cacheCtx2 = this.deviceContexts.values().next().value;
                                 } else {
@@ -1793,7 +1793,7 @@ class EcovacsDeebot extends utils.Adapter {
             }
             const _dotIdx2 = stateId.indexOf('.');
             if (_dotIdx2 > 0) {
-                let _cacheCtx2 = null;
+                let _cacheCtx2;
                 if (this.config.singleDeviceMode) {
                     // In single device mode, use the single context for cache lookup
                     _cacheCtx2 = this.deviceContexts.values().next().value;
@@ -1820,7 +1820,7 @@ class EcovacsDeebot extends utils.Adapter {
             if (!state || (ack && !state.ack) || (state.val !== value) || native) {
                 this.setState(stateId, value, ack);
                 if (_dotIdx2 > 0) {
-                    let _cacheCtx3 = null;
+                    let _cacheCtx3;
                     if (this.config.singleDeviceMode) {
                         _cacheCtx3 = this.deviceContexts.values().next().value;
                     } else {
