@@ -73,6 +73,22 @@ describe('Missing device class support in SUPPORTED_STATES', () => {
         });
     });
 
+    describe('rzwv5p (DEEBOT T80S OMNI)', () => {
+        const createModel = () => new Model(createMockVacbot('rzwv5p', 'T20', {
+            is950type_V2: sinon.stub().returns(true),
+            isModelTypeT20: sinon.stub().returns(true)
+        }), {});
+
+        it('should resolve product name', () => {
+            expect(createModel().getProductName()).to.equal('DEEBOT T80S OMNI');
+        });
+
+        it('should support the map feature via deviceClassLink', () => {
+            expect(createModel().isSupportedFeature('map')).to.equal(true);
+            expect(createModel().isSupportedFeature('map.spotAreas')).to.equal(true);
+        });
+    });
+
     describe('p1jij8 (DEEBOT T20 OMNI)', () => {
         const deviceClass = 'p1jij8';
         const modelType = 'T20';
