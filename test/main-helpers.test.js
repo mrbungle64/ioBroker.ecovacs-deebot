@@ -119,6 +119,8 @@ describe('main.js - helper methods', () => {
         it('returns true for genuine authentication error messages', () => {
             expect(instance.isAuthError('authentication failed')).to.be.true;
             expect(instance.isAuthError('Incorrect account or password')).to.be.true;
+            // wording used by the ecovacs-deebot library
+            expect(instance.isAuthError('Incorrect account id or password')).to.be.true;
             expect(instance.isAuthError('error code 1010')).to.be.true;
             expect(instance.isAuthError('invalid credentials provided')).to.be.true;
             expect(instance.isAuthError('Request was unauthorized')).to.be.true;

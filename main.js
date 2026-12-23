@@ -2141,7 +2141,7 @@ class EcovacsDeebot extends utils.Adapter {
         }
         const authErrorPatterns = [
             /code 1010/i,
-            /incorrect account or password/i,
+            /incorrect account (id )?or password/i,
             /invalid.*credentials/i,
             /authentication.*failed/i,
             /unauthorized/i
