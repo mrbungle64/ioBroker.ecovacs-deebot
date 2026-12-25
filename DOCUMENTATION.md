@@ -183,7 +183,7 @@ Each device gets its own sub-tree under the adapter namespace. The device root I
 | `info.networkSignal` | number | Wi-Fi signal strength (dBm) |
 | `info.fwVer` | string | Firmware version |
 
-### `verification.*` — Device Verification (login code 1013)
+### `verification.*` — Device Verification
 
 These account-level states (directly under the adapter namespace, not per device) drive the device-verification flow Ecovacs requires when it does not recognise the client device ID. When login fails with this requirement, the adapter marks itself disconnected, requests an e-mailed code and waits — there is no console prompt, so the code is entered through these states.
 

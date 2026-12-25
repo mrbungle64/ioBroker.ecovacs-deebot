@@ -21,7 +21,7 @@ class InvalidVerificationCode extends Error {
     }
 }
 
-describe('main.js - device verification (login code 1013)', () => {
+describe('main.js - device verification', () => {
     let EcovacsDeebotFactory;
     let instance;
     // The api object that `new EcoVacsAPI(...)` returns; reconfigured per test.
@@ -125,13 +125,15 @@ describe('main.js - device verification (login code 1013)', () => {
         });
 
         instance = EcovacsDeebotFactory({});
+        // onReady() copies the decrypted password from the config.
+        instance.password = instance.config.password;
         instance.requestThrottle = { maxRequests: 0 };
         // setupDevices is exercised elsewhere; here we only assert it is invoked
         // once verification succeeds, so stub it to keep these tests focused.
         instance.setupDevices = sinon.stub().resolves();
     });
 
-    describe('connect() on code 1013', () => {
+    describe('connect() on DeviceVerificationRequired', () => {
         it('enters verification mode instead of failing', async () => {
             apiInstance.connect = sinon.stub().rejects(new DeviceVerificationRequired());
 
@@ -140,6 +142,7 @@ describe('main.js - device verification (login code 1013)', () => {
             expect(instance._awaitingVerification).to.equal(true);
             expect(instance.authFailed).to.equal(false);
             expect(instance.connectionFailed).to.equal(false);
+            expect(apiInstance.connect.calledOnceWith('test@example.com', 'testpassword')).to.equal(true);
             expect(apiInstance.requestDeviceVerificationCode.calledOnce).to.equal(true);
             // status transitions required -> code_sent
             const statusCalls = instance.setStateConditional.getCalls()
