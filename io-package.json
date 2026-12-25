@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "ecovacs-deebot",
-    "version": "2.0.8",
+    "version": "2.0.9",
     "news": {
+      "2.0.9": {
+        "en": "Support for the new Ecovacs login. Fixes \"Failure code 0003: Parameter error\" when requesting the verification code.",
+        "de": "Unterstützung für den neuen Ecovacs-Login. Behebt \"Failure code 0003: Parameter error\" beim Anfordern des Verifizierungscodes.",
+        "ru": "Поддержка нового входа Ecovacs. Исправлена ошибка \"Failure code 0003: Parameter error\" при запросе кода подтверждения.",
+        "pt": "Suporte para o novo login da Ecovacs. Corrige \"Failure code 0003: Parameter error\" ao solicitar o código de verificação.",
+        "nl": "Ondersteuning voor de nieuwe Ecovacs-login. Verhelpt \"Failure code 0003: Parameter error\" bij het aanvragen van de verificatiecode.",
+        "fr": "Prise en charge de la nouvelle connexion Ecovacs. Corrige \"Failure code 0003: Parameter error\" lors de la demande du code de vérification.",
+        "it": "Supporto per il nuovo login Ecovacs. Corregge \"Failure code 0003: Parameter error\" durante la richiesta del codice di verifica.",
+        "es": "Compatibilidad con el nuevo inicio de sesión de Ecovacs. Corrige \"Failure code 0003: Parameter error\" al solicitar el código de verificación.",
+        "pl": "Obsługa nowego logowania Ecovacs. Naprawia błąd \"Failure code 0003: Parameter error\" podczas żądania kodu weryfikacyjnego.",
+        "uk": "Підтримка нового входу Ecovacs. Виправлено помилку \"Failure code 0003: Parameter error\" під час запиту коду підтвердження.",
+        "zh-cn": "支持新的 Ecovacs 登录方式。修复请求验证码时出现的 \"Failure code 0003: Parameter error\"。"
+      },
       "2.0.8": {
         "en": "BREAKING CHANGE: The adapter now manages ALL devices from your account in a single instance. Please delete all adapter instances except one before updating. The deviceNumber setting has been removed.",
         "de": "BREAKING CHANGE: Der Adapter verwaltet nun ALLE Geräte Ihres Kontos in einer einzigen Instanz. Bitte löschen Sie vor dem Update alle Adapter-Instanzen bis auf eine. Die Einstellung Gerätenummer wurde entfernt.",
