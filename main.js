@@ -912,9 +912,21 @@ class EcovacsDeebot extends utils.Adapter {
 
     /**
      * Requests (or re-requests) the e-mailed verification code for the account.
+     * After a failed attempt a fresh login is started instead, as the pending one
+     * may have expired; it requests a new code if one is still needed.
      * Only status codes are logged - never the code itself.
      */
     async requestVerificationCode() {
+        if (this._verificationStatus === 'error') {
+            this._awaitingVerification = false;
+            // Explicit user action: not subject to the reconnect cooldown.
+            this._lastConnectTime = 0;
+            await this.connect();
+            if (!this._awaitingVerification && !this.connectionFailed) {
+                this.setVerificationStatus('idle');
+            }
+            return;
+        }
         const api = this.api;
         if (!api || typeof api.requestDeviceVerificationCode !== 'function') {
             this.log.error('Cannot request verification code: no active login session or unsupported library version.');
@@ -926,7 +938,7 @@ class EcovacsDeebot extends utils.Adapter {
             this.setVerificationStatus('code_sent');
             this.log.info('Verification code requested by e-mail. Enter it in verification.code and set verification.submit to true.');
         } catch (e) {
-            this.log.error('Failed to request verification code: ' + (e && e.message ? e.message : e));
+            this.log.error('Failed to request verification code: ' + (e && e.message ? e.message : e) + ' - set verification.requestCode to true to try again with a new login');
             this.setVerificationStatus('error');
         }
     }
@@ -970,7 +982,7 @@ class EcovacsDeebot extends utils.Adapter {
                     this.setVerificationStatus('invalid_code');
                     this.log.warn('Verification code invalid or expired. Please enter the code again (or request a new one).');
                 } else {
-                    this.log.error('Device verification failed: ' + (e && e.message ? e.message : e));
+                    this.log.error('Device verification failed: ' + (e && e.message ? e.message : e) + ' - set verification.requestCode to true to try again with a new login');
                     this.setVerificationStatus('error');
                 }
                 return;
@@ -1038,7 +1050,7 @@ class EcovacsDeebot extends utils.Adapter {
             }
         };
         this._onCredentialsRefreshError = (e) => {
-            this.log.warn('Automatic token refresh failed (will be retried): ' + (e && e.message ? e.message : e));
+            this.log.warn('Automatic token refresh failed: ' + (e && e.message ? e.message : e) + ' - if this persists, check the credentials and restart the adapter');
         };
         api.on('credentialsUpdated', this._onCredentialsUpdated);
         api.on('credentialsRefreshError', this._onCredentialsRefreshError);

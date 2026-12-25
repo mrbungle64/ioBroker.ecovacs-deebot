@@ -194,7 +194,7 @@ These account-level states (directly under the adapter namespace, not per device
 | `verification.submit` | button (writable) | Set to `true` to confirm the code in `verification.code` |
 | `verification.requestCode` | button (writable) | Set to `true` to re-request a fresh code by e-mail |
 
-Flow: when `verification.status` becomes `code_sent`, enter the e-mailed code in `verification.code` and trigger `verification.submit`. On success the login completes automatically (`status` → `verified`) and the code state is cleared. An invalid/expired code sets `status` → `invalid_code`; correct it and submit again, or use `verification.requestCode` for a new code. The client device ID is persisted in `info.deviceId` so a verified host does not have to repeat this on every restart (a Docker rebuild that changes the machine ID would otherwise re-trigger verification). Set `clientDeviceId` in the instance config to pin/reset it manually.
+Flow: when `verification.status` becomes `code_sent`, enter the e-mailed code in `verification.code` and trigger `verification.submit`. On success the login completes automatically (`status` → `verified`) and the code state is cleared. An invalid/expired code sets `status` → `invalid_code`; correct it and submit again, or use `verification.requestCode` for a new code. After an `error`, `verification.requestCode` starts a fresh login. The client device ID is persisted in `info.deviceId` so a verified host does not have to repeat this on every restart (a Docker rebuild that changes the machine ID would otherwise re-trigger verification). Set `clientDeviceId` in the instance config to pin/reset it manually.
 
 ### `status.*` — Operational Status
 
