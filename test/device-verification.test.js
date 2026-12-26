@@ -21,7 +21,7 @@ class InvalidVerificationCode extends Error {
     }
 }
 
-describe('main.js - device verification (login code 1013)', () => {
+describe('main.js - device verification', () => {
     let EcovacsDeebotFactory;
     let instance;
     // The api object that `new EcoVacsAPI(...)` returns; reconfigured per test.
@@ -113,7 +113,7 @@ describe('main.js - device verification (login code 1013)', () => {
             'node-machine-id': mockNodeMachineId,
             './lib/adapterObjects': mockAdapterObjects,
             './lib/adapterCommands': { handleStateChange: sinon.stub().resolves() },
-            './lib/constants': { MIN_POLLING_INTERVAL_MS: 10000, CONNECT_COOLDOWN_MS: 0, REQUEST_THROTTLE_MAX_PER_DEVICE: 10 },
+            './lib/constants': { MIN_POLLING_INTERVAL_MS: 10000, CONNECT_COOLDOWN_MS: 30000, REQUEST_THROTTLE_MAX_PER_DEVICE: 10 },
             './lib/adapterHelper': { isIdValid: sinon.stub().returns(true), getUnixTimestamp: sinon.stub().returns(0) },
             './lib/models': class { },
             './lib/device': class { },
@@ -125,13 +125,15 @@ describe('main.js - device verification (login code 1013)', () => {
         });
 
         instance = EcovacsDeebotFactory({});
+        // onReady() copies the decrypted password from the config.
+        instance.password = instance.config.password;
         instance.requestThrottle = { maxRequests: 0 };
         // setupDevices is exercised elsewhere; here we only assert it is invoked
         // once verification succeeds, so stub it to keep these tests focused.
         instance.setupDevices = sinon.stub().resolves();
     });
 
-    describe('connect() on code 1013', () => {
+    describe('connect() on DeviceVerificationRequired', () => {
         it('enters verification mode instead of failing', async () => {
             apiInstance.connect = sinon.stub().rejects(new DeviceVerificationRequired());
 
@@ -140,6 +142,7 @@ describe('main.js - device verification (login code 1013)', () => {
             expect(instance._awaitingVerification).to.equal(true);
             expect(instance.authFailed).to.equal(false);
             expect(instance.connectionFailed).to.equal(false);
+            expect(apiInstance.connect.calledOnceWith('test@example.com', 'testpassword')).to.equal(true);
             expect(apiInstance.requestDeviceVerificationCode.calledOnce).to.equal(true);
             // status transitions required -> code_sent
             const statusCalls = instance.setStateConditional.getCalls()
@@ -167,6 +170,45 @@ describe('main.js - device verification (login code 1013)', () => {
             await instance.connect();
 
             expect(apiInstance.requestDeviceVerificationCode.called).to.equal(false);
+        });
+    });
+
+    describe('requestVerificationCode()', () => {
+        beforeEach(async () => {
+            apiInstance.connect = sinon.stub().rejects(new DeviceVerificationRequired());
+        });
+
+        it('starts a fresh login after a failed attempt', async () => {
+            apiInstance.requestDeviceVerificationCode = sinon.stub().rejects(new Error('ticket expired'));
+            await instance.connect();
+            expect(instance._verificationStatus).to.equal('error');
+
+            apiInstance.requestDeviceVerificationCode = sinon.stub().resolves();
+            await instance.requestVerificationCode();
+
+            expect(apiInstance.connect.calledTwice).to.equal(true);
+            expect(instance._verificationStatus).to.equal('code_sent');
+            expect(instance._awaitingVerification).to.equal(true);
+        });
+
+        it('resets the status if the fresh login needs no verification', async () => {
+            apiInstance.requestDeviceVerificationCode = sinon.stub().rejects(new Error('ticket expired'));
+            await instance.connect();
+
+            apiInstance.connect = sinon.stub().resolves();
+            await instance.requestVerificationCode();
+
+            expect(instance.setupDevices.calledOnce).to.equal(true);
+            expect(instance._verificationStatus).to.equal('idle');
+        });
+
+        it('re-requests the code without a new login while the attempt is still valid', async () => {
+            await instance.connect();
+
+            await instance.requestVerificationCode();
+
+            expect(apiInstance.connect.calledOnce).to.equal(true);
+            expect(apiInstance.requestDeviceVerificationCode.calledTwice).to.equal(true);
         });
     });
 

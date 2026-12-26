@@ -301,6 +301,13 @@ describe('main.js - getDeviceList (admin selectSendTo)', () => {
             expect(result).to.be.empty;
         });
 
+        it('should log in with the plaintext password', async () => {
+            instance.config.email = 'test@example.com';
+            instance.password = 'test';
+            await instance.getDeviceList();
+            expect(apiMock.connect.calledOnceWith('test@example.com', 'test')).to.be.true;
+        });
+
         it('should return empty array when password is missing', async () => {
             instance.config.email = 'test@example.com';
             instance.password = '';

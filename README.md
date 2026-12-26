@@ -63,8 +63,10 @@ To support a new model, usually changes are needed in both parts:
 ## Changelog
 
 ### 2.0.x (alpha)
-- **Device verification support (Ecovacs login code 1013)**
-  - When Ecovacs requires an e-mailed verification code, the adapter now requests it and completes the login via the writable `verification.*` states (headless, no console prompt needed) — see [DOCUMENTATION.md](DOCUMENTATION.md#verification--device-verification-login-code-1013)
+- **2.0.9: Support for the new Ecovacs login**
+  - Fixes `Failure code 0003: Parameter error` when requesting the verification code
+- **Device verification support**
+  - When Ecovacs requires an e-mailed verification code, the adapter now requests it and completes the login via the writable `verification.*` states (headless, no console prompt needed) — see [DOCUMENTATION.md](DOCUMENTATION.md#verification--device-verification)
   - The client device ID is persisted in `info.deviceId` so a verified host does not re-trigger verification on every restart (e.g. after a Docker rebuild)
 - **Breaking Change: Multi-Device Architecture**
   - Manage all account devices in a single instance instead of running separate adapter instances
@@ -129,7 +131,7 @@ The initialization script will automatically register, configure, and start the 
 
 ## Device Verification (E-Mail Code)
 
-Ecovacs may require a one-time verification code when it does not recognise the host running the adapter (Ecovacs login response code `1013`). Because the adapter is headless (no console prompt), the code is entered through **states** in the object tree, directly under the instance (account level, not per device):
+Ecovacs may require a one-time verification code when it does not recognise the host running the adapter. Because the adapter is headless (no console prompt), the code is entered through **states** in the object tree, directly under the instance (account level, not per device):
 
 | State | Description |
 | :--- | :--- |
@@ -152,7 +154,7 @@ setState('ecovacs-deebot.0.verification.code', '123456');
 setState('ecovacs-deebot.0.verification.submit', true);
 ```
 
-The client device ID is persisted in `info.deviceId`, so a verified host does not have to repeat this on every restart. See [DOCUMENTATION.md](DOCUMENTATION.md#verification--device-verification-login-code-1013) for details.
+The client device ID is persisted in `info.deviceId`, so a verified host does not have to repeat this on every restart. See [DOCUMENTATION.md](DOCUMENTATION.md#verification--device-verification) for details.
 
 ## Disclaimer
 I am in no way affiliated with Ecovacs Robotics Co., Ltd. or yeedi Technology Limited. This is a private hobby project.

@@ -23,7 +23,7 @@ const Device = require('./lib/device');
 const DeviceContext = require('./lib/deviceContext');
 const RequestThrottle = require('./lib/requestThrottle');
 const EcoVacsAPI = ecovacsDeebot.EcoVacsAPI;
-// Device-verification error types (login response codes 1013 / 1012). Also
+// Device-verification error types (new client device / invalid code). Also
 // exposed as static props on EcoVacsAPI; captured here for instanceof checks.
 // (Cast: the library's shipped type defs don't declare these runtime exports.)
 const { DeviceVerificationRequired, InvalidVerificationCode } = /** @type {any} */ (ecovacsDeebot);
@@ -114,10 +114,10 @@ class EcovacsDeebot extends utils.Adapter {
 
         // Persisted client deviceId (see ensureDeviceId) - one per account.
         this._clientDeviceId = null;
-        // Device-verification (login response code 1013) state.
+        // Device-verification state.
         this._awaitingVerification = false;
         this._verificationStatus = 'idle';
-        // The auth params (continent, passwordHash) captured when verification
+        // The auth params (e.g. continent) captured when verification
         // started, so setupDevices can run with the same values afterwards.
         this._verificationAuth = null;
         // Guards against concurrent verifyDevice submissions.
@@ -253,24 +253,22 @@ class EcovacsDeebot extends utils.Adapter {
 
     /**
      * Centralizes the credential boilerplate shared by every login path:
-     * password hash, persisted client deviceId, country-code normalization,
-     * continent lookup and authDomain default.
-     * @param {{password: string, countrycode?: string, authDomain?: string}} opts
+     * persisted client deviceId, country-code normalization, continent lookup
+     * and authDomain default.
+     * @param {{countrycode?: string, authDomain?: string}} opts
      */
-    async buildAuthParams({ password, countrycode, authDomain }) {
-        const passwordHash = EcoVacsAPI.md5(password);
+    async buildAuthParams({ countrycode, authDomain }) {
         const deviceId = await this.ensureDeviceId();
         const countryCode = (countrycode || 'de').toLowerCase();
         const continent = (ecovacsDeebot.countries)[countryCode.toUpperCase()]?.continent?.toLowerCase() || 'eu';
         const authDomainValue = authDomain || 'ecovacs.com';
-        return { passwordHash, deviceId, countryCode, continent, authDomainValue };
+        return { deviceId, countryCode, continent, authDomainValue };
     }
 
     /**
      * Returns a stable client device ID for the whole account. Ecovacs ties its
-     * device-verification (login response code 1013) to this ID, so it must stay
-     * constant across restarts — otherwise every restart re-triggers a
-     * verification e-mail. `machineIdSync()` changes when the host machine ID
+     * device-verification to this ID, so it must stay constant across
+     * restarts — otherwise every restart re-triggers a verification e-mail. `machineIdSync()` changes when the host machine ID
      * changes (e.g. Docker rebuilds), so the value is persisted in the
      * `info.deviceId` state on first use and reused afterwards. A non-empty
      * `clientDeviceId` in the instance config overrides it (manual set/reset).
@@ -342,9 +340,9 @@ class EcovacsDeebot extends utils.Adapter {
      * @returns {Promise<{api: Object, devices: Object[], auth: Object}>}
      */
     async authenticate({ email, password, countrycode, authDomain }) {
-        const auth = await this.buildAuthParams({ password, countrycode, authDomain });
+        const auth = await this.buildAuthParams({ countrycode, authDomain });
         const api = new EcoVacsAPI(auth.deviceId, auth.countryCode, auth.continent, auth.authDomainValue);
-        await api.connect(email, auth.passwordHash);
+        await api.connect(email, password);
         const devices = /** @type {Object[]} */ (await api.devices());
         return { api, devices, auth };
     }
@@ -571,7 +569,7 @@ class EcovacsDeebot extends utils.Adapter {
         }
         if (this._awaitingVerification) {
             // A device-verification code was requested and we are waiting for the
-            // user to submit it. Re-running connect() here would just throw 1013
+            // user to submit it. Re-running connect() here would just throw
             // again and send another e-mail, so skip until verification finishes.
             this.log.debug('Connect skipped - waiting for device verification code');
             return;
@@ -607,7 +605,6 @@ class EcovacsDeebot extends utils.Adapter {
             this.disableTokenRefresh(this.api);
 
             const auth = await this.buildAuthParams({
-                password: this.password,
                 countrycode: this.config.countrycode,
                 authDomain
             });
@@ -617,7 +614,7 @@ class EcovacsDeebot extends utils.Adapter {
             // requestDeviceVerificationCode() / verifyDevice().
             this.api = api;
             try {
-                await api.connect(this.config.email, auth.passwordHash);
+                await api.connect(this.config.email, this.password);
             } catch (e) {
                 if (e instanceof DeviceVerificationRequired) {
                     // Not a hard failure: Ecovacs wants an e-mailed code for this
@@ -654,7 +651,7 @@ class EcovacsDeebot extends utils.Adapter {
      * single-device mode) without touching those flags.
      * @param {Object} api - the authenticated EcovacsAPI instance
      * @param {Object[]} devices - the raw device list from api.devices()
-     * @param {{passwordHash: string, continent: string}} auth - auth params from buildAuthParams
+     * @param {{continent: string}} auth - auth params from buildAuthParams
      */
     async setupDevices(api, devices, auth) {
         {
@@ -802,7 +799,7 @@ class EcovacsDeebot extends utils.Adapter {
             // device was skipped (e.g. unsupported XML models) leaves a refresh
             // timer running with no VacBot to apply the token to.
             if (this.deviceContexts.size > 0) {
-                this.enableTokenRefresh(api, this.config.email, auth.passwordHash);
+                this.enableTokenRefresh(api, this.config.email, this.password);
             } else {
                 this.log.debug('No devices were created - skipping automatic token refresh');
             }
@@ -810,7 +807,7 @@ class EcovacsDeebot extends utils.Adapter {
     }
 
     // =========================================================================
-    // Device verification (Ecovacs login response code 1013)
+    // Device verification (e-mail code for a new client device)
     //
     // When Ecovacs does not recognise the client deviceId it refuses the login
     // with DeviceVerificationRequired and expects the account to confirm an
@@ -899,8 +896,8 @@ class EcovacsDeebot extends utils.Adapter {
      * Enters verification mode after connect() caught DeviceVerificationRequired:
      * marks the account disconnected, records the auth params for the later
      * setupDevices() and requests the e-mailed code.
-     * @param {Object} api - the EcovacsAPI instance that threw code 1013
-     * @param {{passwordHash: string, continent: string}} auth
+     * @param {Object} api - the EcovacsAPI instance that threw DeviceVerificationRequired
+     * @param {{continent: string}} auth
      */
     async startDeviceVerification(api, auth) {
         this.api = api;
@@ -915,9 +912,21 @@ class EcovacsDeebot extends utils.Adapter {
 
     /**
      * Requests (or re-requests) the e-mailed verification code for the account.
+     * After a failed attempt a fresh login is started instead, as the pending one
+     * may have expired; it requests a new code if one is still needed.
      * Only status codes are logged - never the code itself.
      */
     async requestVerificationCode() {
+        if (this._verificationStatus === 'error') {
+            this._awaitingVerification = false;
+            // Explicit user action: not subject to the reconnect cooldown.
+            this._lastConnectTime = 0;
+            await this.connect();
+            if (!this._awaitingVerification && !this.connectionFailed) {
+                this.setVerificationStatus('idle');
+            }
+            return;
+        }
         const api = this.api;
         if (!api || typeof api.requestDeviceVerificationCode !== 'function') {
             this.log.error('Cannot request verification code: no active login session or unsupported library version.');
@@ -929,7 +938,7 @@ class EcovacsDeebot extends utils.Adapter {
             this.setVerificationStatus('code_sent');
             this.log.info('Verification code requested by e-mail. Enter it in verification.code and set verification.submit to true.');
         } catch (e) {
-            this.log.error('Failed to request verification code: ' + (e && e.message ? e.message : e));
+            this.log.error('Failed to request verification code: ' + (e && e.message ? e.message : e) + ' - set verification.requestCode to true to try again with a new login');
             this.setVerificationStatus('error');
         }
     }
@@ -973,7 +982,7 @@ class EcovacsDeebot extends utils.Adapter {
                     this.setVerificationStatus('invalid_code');
                     this.log.warn('Verification code invalid or expired. Please enter the code again (or request a new one).');
                 } else {
-                    this.log.error('Device verification failed: ' + (e && e.message ? e.message : e));
+                    this.log.error('Device verification failed: ' + (e && e.message ? e.message : e) + ' - set verification.requestCode to true to try again with a new login');
                     this.setVerificationStatus('error');
                 }
                 return;
@@ -1023,9 +1032,9 @@ class EcovacsDeebot extends utils.Adapter {
      *
      * @param {object} api - the active EcovacsAPI instance
      * @param {string} accountId - the account ID used for `connect()`
-     * @param {string} passwordHash - the password hash used for `connect()`
+     * @param {string} password - the plaintext password used for `connect()`
      */
-    enableTokenRefresh(api, accountId, passwordHash) {
+    enableTokenRefresh(api, accountId, password) {
         if (typeof api.enableAutoTokenRefresh !== 'function') {
             this.log.debug('Installed ecovacs-deebot version does not support automatic token refresh - skipping');
             return;
@@ -1041,12 +1050,12 @@ class EcovacsDeebot extends utils.Adapter {
             }
         };
         this._onCredentialsRefreshError = (e) => {
-            this.log.warn('Automatic token refresh failed (will be retried): ' + (e && e.message ? e.message : e));
+            this.log.warn('Automatic token refresh failed: ' + (e && e.message ? e.message : e) + ' - if this persists, check the credentials and restart the adapter');
         };
         api.on('credentialsUpdated', this._onCredentialsUpdated);
         api.on('credentialsRefreshError', this._onCredentialsRefreshError);
 
-        api.enableAutoTokenRefresh(accountId, passwordHash);
+        api.enableAutoTokenRefresh(accountId, password);
         const expiry = typeof api.getTokenExpiry === 'function' ? api.getTokenExpiry() : null;
         if (expiry) {
             this.log.info('Automatic token refresh enabled - next refresh scheduled for ' + new Date(expiry).toISOString());

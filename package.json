@@ -1,6 +1,6 @@
 {
   "name": "iobroker.ecovacs-deebot",
-  "version": "2.0.8",
+  "version": "2.0.9",
   "description": "Ecovacs Deebot adapter for ioBroker",
   "author": {
     "name": "Sascha Hölzel",
@@ -27,7 +27,7 @@
   "dependencies": {
     "@iobroker/adapter-core": "^3.5.0",
     "axios": "1.23.0",
-    "ecovacs-deebot": "1.0.0-alpha.25",
+    "ecovacs-deebot": "1.0.0-alpha.26",
     "node-machine-id": "1.1.12"
   },
   "engines": {
