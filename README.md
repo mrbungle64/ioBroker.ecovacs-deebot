@@ -37,7 +37,7 @@ Support is divided into tiers based on device availability for the maintainer:
 | :--- | :--- | :--- |
 | 🟢 Active | OZMO 920/950, T8 AIVI, X1 Turbo | **Fully Supported.** Devices owned by the maintainer |
 | 🟡 Community | T10, T20, T30, X2, X8 etc. | **Best Effort.** Supported via community Pull Requests |
-| 🔴 Legacy | OZMO 930, Deebot 900/901 etc. | **Maintenance Only.** Supported in **v1.5.x only** |
+| 🔴 Legacy | OZMO 930, Deebot 900/901 etc. | **Unsupported.** Not supported in v2.x. v1.x is no longer maintained and its login no longer works ([#846](https://github.com/mrbungle64/ioBroker.ecovacs-deebot/issues/846)) |
 
 ### How to get your model supported?
 If you own a modern (MQTT/JSON) model that is currently not supported:
