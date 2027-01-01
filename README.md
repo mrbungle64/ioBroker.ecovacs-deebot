@@ -160,4 +160,4 @@ The client device ID is persisted in `info.deviceId`, so a verified host does no
 I am in no way affiliated with Ecovacs Robotics Co., Ltd. or yeedi Technology Limited. This is a private hobby project.
 
 ## License
-MIT License - Copyright (c) 2026 Sascha Hölzel
+MIT License - Copyright (c) 2027 Sascha Hölzel
